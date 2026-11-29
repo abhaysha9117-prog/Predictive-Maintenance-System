@@ -1,38 +1,40 @@
+import os
+import json
 import joblib
 import pandas as pd
-import json
 
-# Load model
-model = joblib.load("maintenance_web/predictor/random_forest_model.pkl")
+BASE_DIR = "maintenance_web/predictor"
+model = joblib.load(os.path.join(BASE_DIR, "random_forest_model.pkl"))
 
-# Load feature names
-with open("maintenance_web/predictor/feature_names.json", "r") as f:
+with open(os.path.join(BASE_DIR, "feature_names.json"), "r") as f:
     FEATURE_NAMES = json.load(f)
 
-# Terminal inputs
-cycle = float(input("Enter cycle: "))
-sensor_2 = float(input("Enter sensor_2: "))
-sensor_3 = float(input("Enter sensor_3: "))
-sensor_4 = float(input("Enter sensor_4: "))
+median_path = os.path.join(BASE_DIR, "feature_medians.json")
+if os.path.exists(median_path):
+    with open(median_path, "r") as f:
+        BASELINES = json.load(f)
+else:
+    BASELINES = {f: 0.0 for f in FEATURE_NAMES}
 
-# Initialize all features
-data = {f: 0.0 for f in FEATURE_NAMES}
+# Terminal inputs matching the web interface
+cycle = float(input("Enter Machine Cycle (e.g., 145): "))
+sensor_4 = float(input("Enter LPT Temperature / sensor_4 (e.g., 1418.0): "))
+sensor_11 = float(input("Enter HPC Static Pressure / sensor_11 (e.g., 47.85): "))
+sensor_15 = float(input("Enter Bypass Ratio / sensor_15 (e.g., 8.475): "))
+
+# Initialize with healthy training medians
+data = {f: float(BASELINES.get(f, 0.0)) for f in FEATURE_NAMES}
 data["cycle"] = cycle
-data["sensor_2"] = sensor_2
-data["sensor_3"] = sensor_3
-data["sensor_4"] = sensor_4
+if "sensor_4" in data:
+    data["sensor_4"] = sensor_4
+if "sensor_11" in data:
+    data["sensor_11"] = sensor_11
+if "sensor_15" in data:
+    data["sensor_15"] = sensor_15
 
-# Estimate RUL
-if "RUL" in data:
-    data["RUL"] = max(0, 400 - cycle)
-
-# Create DataFrame
 input_df = pd.DataFrame([[data[f] for f in FEATURE_NAMES]], columns=FEATURE_NAMES)
-
-# Predict probability
 prob_failure = model.predict_proba(input_df)[0][1]
 
-# Result
 if prob_failure >= 0.30:
     print(f"⚠ FAILURE SOON (Risk: {prob_failure:.2%})")
 else:

@@ -1,94 +1,270 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<div class="text-center mb-12 fade-in">
-    <h2 class="text-5xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
+<!-- Hero Header -->
+<div class="text-center mb-10 fade-in">
+    <h2 class="text-4xl md:text-5xl font-extrabold leading-tight pb-2 bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500 bg-clip-text text-transparent">
         AI Powered Machine Monitoring
     </h2>
-    <p class="text-gray-400 mt-4">
-        Enter Machine Parameters Below
+    <p class="text-slate-400 mt-2 max-w-2xl mx-auto text-sm md:text-base">
+        Enter operational cycle and sensor telemetry below, or load a sample engine profile to evaluate failure probability before breakdown occurs.
     </p>
 </div>
 
-<div class="glass p-8 rounded-2xl shadow-xl max-w-3xl mx-auto fade-in">
+<!-- Telemetry Input Card -->
+<div class="glass p-6 sm:p-8 rounded-2xl shadow-2xl max-w-4xl mx-auto fade-in">
 
-    <form method="POST">
+    <!-- Quick Demo Presets -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-slate-800">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Quick Demo Presets:
+        </span>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="applyPreset(45, 1398.5, 47.15, 8.395)"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+                Healthy Engine
+            </button>
+            <button type="button" onclick="applyPreset(145, 1418.0, 47.85, 8.475)"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">
+                Degrading / Watch
+            </button>
+            <button type="button" onclick="applyPreset(198, 1433.5, 48.35, 8.535)"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
+                Critical Failure
+            </button>
+            <button type="button" onclick="clearForm()"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+                Clear
+            </button>
+        </div>
+    </div>
+
+    <form method="POST" id="telemetryForm">
         {% csrf_token %}
 
         <div class="grid md:grid-cols-2 gap-6">
 
             <div>
-                <label class="block text-gray-300 mb-2">Machine Cycle</label>
-                <input type="number" step="any" name="cycle"
-                    class="w-full p-3 rounded-lg bg-gray-800 text-white border border-gray-600 focus:ring-2 focus:ring-cyan-500"
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="id_cycle" class="text-sm font-medium text-slate-200">Machine Cycle</label>
+                    <span class="text-xs text-slate-400">Typical: 1 – 350 cycles</span>
+                </div>
+                <input id="id_cycle" type="number" step="any" min="0" name="cycle"
+                    value="{{ form_data.cycle }}"
+                    placeholder="e.g., 120"
+                    class="w-full p-3 rounded-xl bg-slate-900/90 text-white placeholder-slate-500 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
                     required>
             </div>
 
             <div>
-                <label class="block text-gray-300 mb-2">Temperature</label>
-                <input type="number" step="any" name="temperature"
-                    class="w-full p-3 rounded-lg bg-gray-800 text-white border border-gray-600 focus:ring-2 focus:ring-cyan-500"
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="id_temperature" class="text-sm font-medium text-slate-200">LPT Temperature (°R)</label>
+                    <span class="text-xs text-slate-400">Sensor 4 • Normal: ~1400</span>
+                </div>
+                <input id="id_temperature" type="number" step="any" name="temperature"
+                    value="{{ form_data.temperature }}"
+                    placeholder="e.g., 1408.0"
+                    class="w-full p-3 rounded-xl bg-slate-900/90 text-white placeholder-slate-500 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
                     required>
             </div>
 
             <div>
-                <label class="block text-gray-300 mb-2">Pressure</label>
-                <input type="number" step="any" name="pressure"
-                    class="w-full p-3 rounded-lg bg-gray-800 text-white border border-gray-600 focus:ring-2 focus:ring-cyan-500"
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="id_pressure" class="text-sm font-medium text-slate-200">HPC Static Pressure (psia)</label>
+                    <span class="text-xs text-slate-400">Sensor 11 • Normal: ~47.3</span>
+                </div>
+                <input id="id_pressure" type="number" step="any" name="pressure"
+                    value="{{ form_data.pressure }}"
+                    placeholder="e.g., 47.51"
+                    class="w-full p-3 rounded-xl bg-slate-900/90 text-white placeholder-slate-500 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
                     required>
             </div>
 
             <div>
-                <label class="block text-gray-300 mb-2">Vibration</label>
-                <input type="number" step="any" name="vibration"
-                    class="w-full p-3 rounded-lg bg-gray-800 text-white border border-gray-600 focus:ring-2 focus:ring-cyan-500"
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="id_vibration" class="text-sm font-medium text-slate-200">Vibration / Bypass Ratio</label>
+                    <span class="text-xs text-slate-400">Sensor 15 • Normal: ~8.41</span>
+                </div>
+                <input id="id_vibration" type="number" step="any" name="vibration"
+                    value="{{ form_data.vibration }}"
+                    placeholder="e.g., 8.438"
+                    class="w-full p-3 rounded-xl bg-slate-900/90 text-white placeholder-slate-500 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500"
                     required>
             </div>
 
         </div>
 
         <button type="submit"
-            class="w-full py-3 mt-6 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-lg font-bold hover:scale-105 transition">
+            class="w-full py-3.5 mt-7 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 rounded-xl font-bold text-white shadow-lg shadow-cyan-500/20 transition transform hover:-translate-y-0.5">
             Predict Machine Status
         </button>
-
     </form>
-
 </div>
 
-{% if result %}
-<div class="glass p-6 rounded-2xl mt-10 text-center max-w-3xl mx-auto fade-in">
-
-    <h2 class="text-lg text-gray-300">Prediction Result</h2>
-
-    {% if "FAILURE" in result %}
-        <p class="text-3xl font-bold text-red-400 mt-4 animate-pulse">
-            {{ result }}
-        </p>
-    {% else %}
-        <p class="text-3xl font-bold text-green-400 mt-4 animate-pulse">
-            {{ result }}
-        </p>
-    {% endif %}
-
+<!-- Error Alert -->
+{% if error %}
+<div class="glass border-rose-500/40 bg-rose-950/30 p-5 rounded-2xl mt-8 max-w-4xl mx-auto text-center fade-in">
+    <p class="text-rose-300 font-semibold">{{ error }}</p>
 </div>
 {% endif %}
 
-{% if risk is not None %}
-<div class="max-w-3xl mx-auto mt-6 fade-in">
+<!-- Prediction Dashboard -->
+{% if result and chart_data %}
+<div class="glass p-6 sm:p-8 rounded-2xl mt-8 max-w-4xl mx-auto shadow-2xl fade-in">
 
-    <div class="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
-        <div class="{% if risk > 50 %}bg-red-500{% elif risk > 25 %}bg-yellow-400{% else %}bg-green-500{% endif %} 
-                    h-4 rounded-full transition-all duration-700"
-             style="width: {{ risk }}%">
+    <!-- Status Banner -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-800">
+        <div>
+            <span class="text-xs uppercase tracking-wider text-slate-400">Diagnostic Verdict</span>
+            {% if status_level == "danger" %}
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-rose-400 mt-1">
+                    ⚠ {{ result }}
+                </h3>
+            {% elif status_level == "warning" %}
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-1">
+                    ⚡ {{ result }}
+                </h3>
+            {% else %}
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">
+                    ✅ {{ result }}
+                </h3>
+            {% endif %}
+        </div>
+
+        <div class="px-4 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-right">
+            <div class="text-xs text-slate-400">Safety Cutoff</div>
+            <div class="text-sm font-semibold text-cyan-400">30.0% Failure Risk</div>
         </div>
     </div>
 
-    <p class="text-center mt-2 text-gray-400">
-        Risk Level: {{ risk }}%
-    </p>
+    <!-- Risk Progress Bar with 30% Marker -->
+    <div class="mt-6">
+        <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+            <span>0% Safe</span>
+            <span class="text-amber-300 font-medium">30% Alert Threshold</span>
+            <span>100% Critical</span>
+        </div>
+        <div class="relative w-full bg-slate-800 rounded-full h-4 overflow-hidden">
+            <div class="{% if status_level == 'danger' %}bg-rose-500{% elif status_level == 'warning' %}bg-amber-400{% else %}bg-emerald-500{% endif %} h-4 rounded-full transition-all duration-700"
+                 style="width: {{ risk }}%">
+            </div>
+            <!-- 30% Threshold Marker -->
+            <div class="absolute top-0 bottom-0 w-0.5 bg-white/80" style="left: 30%;"></div>
+        </div>
+    </div>
+
+    <!-- Recommendation Box -->
+    <div class="mt-6 p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-300">
+        <strong class="text-white">Maintenance Action:</strong> {{ recommendation }}
+    </div>
+
+    <!-- Interactive Charts Grid -->
+    <div class="grid md:grid-cols-2 gap-6 mt-8">
+        <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col items-center">
+            <h4 class="text-sm font-semibold text-slate-300 mb-3">Failure Probability Gauge</h4>
+            <div class="w-52 h-52">
+                <canvas id="riskGaugeChart"></canvas>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+            <h4 class="text-sm font-semibold text-slate-300 mb-3 text-center">Telemetry Stress vs. Healthy Baseline (%)</h4>
+            <div class="h-52">
+                <canvas id="sensorBarChart"></canvas>
+            </div>
+        </div>
+    </div>
 
 </div>
+
+{{ chart_data|json_script:"prediction-chart-data" }}
 {% endif %}
+
+<script>
+    function applyPreset(cycle, temp, press, vib) {
+        document.getElementById("id_cycle").value = cycle;
+        document.getElementById("id_temperature").value = temp;
+        document.getElementById("id_pressure").value = press;
+        document.getElementById("id_vibration").value = vib;
+    }
+
+    function clearForm() {
+        document.getElementById("id_cycle").value = "";
+        document.getElementById("id_temperature").value = "";
+        document.getElementById("id_pressure").value = "";
+        document.getElementById("id_vibration").value = "";
+    }
+
+    const chartDataEl = document.getElementById("prediction-chart-data");
+    if (chartDataEl) {
+        const data = JSON.parse(chartDataEl.textContent);
+        const riskColor = data.risk >= 30 ? "#f43f5e" : (data.risk >= 15 ? "#fbbf24" : "#10b981");
+
+        // Doughnut Gauge
+        new Chart(document.getElementById("riskGaugeChart"), {
+            type: "doughnut",
+            data: {
+                labels: ["Failure Risk (%)", "Stability Margin (%)"],
+                datasets: [{
+                    data: [data.risk, data.safe],
+                    backgroundColor: [riskColor, "rgba(51, 65, 85, 0.45)"],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                cutout: "72%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        // Sensor Stress Bar Comparison
+        new Chart(document.getElementById("sensorBarChart"), {
+            type: "bar",
+            data: {
+                labels: ["Cycle", "Temp (S4)", "Press (S11)", "Vib (S15)"],
+                datasets: [
+                    {
+                        label: "Current Input",
+                        data: data.current_stress,
+                        backgroundColor: "#38bdf8",
+                        borderRadius: 6
+                    },
+                    {
+                        label: "Healthy Median",
+                        data: data.baseline_stress,
+                        backgroundColor: "rgba(148, 163, 184, 0.35)",
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { color: "#94a3b8" },
+                        grid: { color: "rgba(148, 163, 184, 0.1)" }
+                    },
+                    x: {
+                        ticks: { color: "#cbd5e1" },
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    }
+</script>
 
 {% endblock %}
